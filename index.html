@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Gamified workout tracking app that makes fitness feel like a game">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FitQuest">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>FitQuest - Level Up Your Fitness</title>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: white;
+            color: #2d3436;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .level-badge {
+            display: inline-block;
+            background: #ffd93d;
+            color: #2d3436;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(255, 217, 61, 0.4);
+        }
+
+        .xp-bar-container {
+            background: rgba(255,255,255,0.3);
+            border-radius: 20px;
+            height: 30px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .xp-bar {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .quiz-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .quiz-card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #2d3436;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .checkbox-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .checkbox-item:hover {
+            background: #e9ecef;
+        }
+
+        .checkbox-item.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .exercise-type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .exercise-type-btn {
+            padding: 20px;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .exercise-type-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .exercise-type-btn.selected {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-color: #f5576c;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 5px 20px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            box-shadow: 0 5px 20px rgba(56, 239, 125, 0.4);
+        }
+
+        .streak-display {
+            background: linear-gradient(135deg, #fa8bff 0%, #2bd2ff 90%);
+            border-radius: 20px;
+            padding: 25px;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(250, 139, 255, 0.3);
+        }
+
+        .streak-number {
+            font-size: 3em;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .workout-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border-left: 6px solid #667eea;
+        }
+
+        .exercise-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+        }
+
+        .exercise-header {
+            font-size: 1.3em;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .set-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .set-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .set-input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .set-input {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        .set-input.completed {
+            border-color: #38ef7d;
+            background: #e8f8f0;
+        }
+
+        .set-checkbox {
+            width: 24px;
+            height: 24px;
+            margin-top: 8px;
+            cursor: pointer;
+            accent-color: #38ef7d;
+        }
+
+        .set-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .set-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .add-set-btn, .remove-set-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 3px 10px rgba(56, 239, 125, 0.3);
+        }
+
+        .remove-set-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 3px 10px rgba(245, 87, 108, 0.3);
+        }
+
+        .add-set-btn:hover, .remove-set-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(56, 239, 125, 0.4);
+        }
+
+        .remove-set-btn:hover {
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .add-set-btn:disabled, .remove-set-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .duration-picker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .duration-display {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .duration-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid #667eea;
+            background: white;
+            color: #667eea;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .duration-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .duration-btn:active {
+            transform: scale(0.95);
+        }
+
+        .add-exercise-btn {
+            background: linear-gradient(135deg, #ffd93d 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            font-size: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 217, 61, 0.5);
+            transition: all 0.3s;
+            position: fixed;
+            bottom: 120px;
+            right: 30px;
+            z-index: 100;
+        }
+
+        .add-exercise-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 15px 40px rgba(255, 217, 61, 0.6);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+            margin: 0;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 30px;
+            cursor: pointer;
+            color: #636e72;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .close-modal:hover {
+            background: #f8f9fa;
+            color: #f5576c;
+        }
+
+        .exercise-library-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .exercise-library-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .exercise-library-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .exercise-library-item.selected {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-color: #11998e;
+        }
+
+        .exercise-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .exercise-meta {
+            font-size: 12px;
+            color: #636e72;
+        }
+
+        .exercise-library-item.selected .exercise-meta {
+            color: white;
+            opacity: 0.9;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .filter-tab {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .filter-tab:hover {
+            background: #f8f9fa;
+        }
+
+        .filter-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .auth-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .auth-logo {
+            text-align: center;
+            font-size: 4em;
+            margin-bottom: 10px;
+        }
+
+        .auth-title {
+            text-align: center;
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 30px;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .auth-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .auth-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .auth-link {
+            text-align: center;
+            color: #636e72;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+
+        .auth-link span {
+            color: #667eea;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        .auth-error {
+            background: #ffe0e0;
+            color: #d63031;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .auth-success {
+            background: #e8f8f0;
+            color: #00b894;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .account-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 3px solid #667eea;
+            color: #667eea;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .account-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .account-menu {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1000;
+            min-width: 200px;
+        }
+
+        .account-menu.active {
+            display: block;
+        }
+
+        .account-menu-item {
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background 0.3s;
+            margin-bottom: 5px;
+        }
+
+        .account-menu-item:hover {
+            background: #f8f9fa;
+        }
+
+        .account-info {
+            padding: 12px;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(252, 182, 159, 0.4);
+        }
+
+        .summary-stat {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 10px;
+            display: inline-block;
+            min-width: 150px;
+        }
+
+        .summary-stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .summary-stat-label {
+            color: #636e72;
+            margin-top: 5px;
+        }
+
+        .pr-badge {
+            background: linear-gradient(135deg, #ffd93d 0%, #f5576c 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-top: 20px;
+            font-weight: bold;
+            font-size: 1.2em;
+            box-shadow: 0 5px 20px rgba(255, 217, 61, 0.4);
+        }
+
+        .progress-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .calendar-day.completed {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .calendar-day.today {
+            border: 3px solid #667eea;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .floating-complete-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 40px rgba(56, 239, 125, 0.5);
+            transition: all 0.3s;
+        }
+
+        .floating-complete-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(56, 239, 125, 0.6);
+        }
+
+        .ai-message {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Account Button (shown when logged in) -->
+        <button class="account-btn" id="accountBtn" style="display: none;" onclick="toggleAccountMenu()">
+            <span id="userEmail"></span> ▼
+        </button>
+
+        <!-- Account Menu -->
+        <div class="account-menu" id="accountMenu">
+            <div class="account-info" id="accountInfoEmail"></div>
+            <div class="account-menu-item" onclick="signOutUser()">🚪 Sign Out</div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="loginScreen" class="screen active">
+            <div class="auth-screen">
+                <div class="auth-card">
+                    <div class="auth-logo">💪</div>
+                    <h1 class="auth-title">FitQuest</h1>
+                    <div class="auth-error" id="loginError"></div>
+                    <input type="email" class="auth-input" id="loginEmail" placeholder="Email">
+                    <input type="password" class="auth-input" id="loginPassword" placeholder="Password">
+                    <button class="auth-btn" onclick="loginUser()">Login</button>
+                    <div class="auth-link">
+                        Don't have an account? <span onclick="showSignup()">Sign up</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signup Screen -->
+        <div id="signupScreen" class="screen">
+            <div class="auth-screen">
+                <div class="auth-card">
+                    <div class="auth-logo">💪</div>
+                    <h1 class="auth-title">Join FitQuest</h1>
+                    <div class="auth-error" id="signupError"></div>
+                    <div class="auth-success" id="signupSuccess"></div>
+                    <input type="text" class="auth-input" id="signupName" placeholder="Full Name">
+                    <input type="email" class="auth-input" id="signupEmail" placeholder="Email">
+                    <input type="password" class="auth-input" id="signupPassword" placeholder="Password (min 6 characters)">
+                    <button class="auth-btn" onclick="signupUser()">Create Account</button>
+                    <div class="auth-link">
+                        Already have an account? <span onclick="showLogin()">Login</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="header" id="mainHeader" style="display: none;">
+            <h1>🏆 FitQuest</h1>
+            <p>Level Up Your Fitness Journey</p>
+        </div>
+
+        <!-- Onboarding Quiz -->
+        <div id="quizScreen" class="screen">
+            <div class="quiz-card">
+                <h2>Let's Get Started! 🚀</h2>
+                <div class="form-group">
+                    <label>Gender</label>
+                    <select id="gender">
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Age</label>
+                    <input type="number" id="age" min="13" max="100" placeholder="Enter your age">
+                </div>
+                <div class="form-group">
+                    <label>Height (inches)</label>
+                    <input type="number" id="height" placeholder="e.g., 68">
+                </div>
+                <div class="form-group">
+                    <label>Weight (lbs)</label>
+                    <input type="number" id="weight" placeholder="e.g., 165">
+                </div>
+                <div class="form-group">
+                    <label>What type of exercise interests you? 🏋️</label>
+                    <div class="exercise-type-grid">
+                        <div class="exercise-type-btn" data-type="CrossFit">CrossFit</div>
+                        <div class="exercise-type-btn" data-type="Pilates">Pilates</div>
+                        <div class="exercise-type-btn" data-type="HIIT">HIIT</div>
+                        <div class="exercise-type-btn" data-type="Bodybuilding">Bodybuilding</div>
+                        <div class="exercise-type-btn" data-type="Calisthenics">Calisthenics</div>
+                        <div class="exercise-type-btn" data-type="Yoga">Yoga</div>
+                        <div class="exercise-type-btn" data-type="Running">Running</div>
+                        <div class="exercise-type-btn" data-type="Swimming">Swimming</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Fitness Goals (Select all that apply) 🎯</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item" data-goal="lose_weight">Lose Weight</div>
+                        <div class="checkbox-item" data-goal="build_muscle">Build Muscle</div>
+                        <div class="checkbox-item" data-goal="improve_endurance">Improve Endurance</div>
+                        <div class="checkbox-item" data-goal="increase_flexibility">Increase Flexibility</div>
+                        <div class="checkbox-item" data-goal="general_fitness">General Fitness</div>
+                        <div class="checkbox-item" data-goal="athletic_performance">Athletic Performance</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>How many days per week do you plan to work out? 📅</label>
+                    <select id="workoutDays">
+                        <option value="2">2 days</option>
+                        <option value="3">3 days</option>
+                        <option value="4">4 days</option>
+                        <option value="5">5 days</option>
+                        <option value="6">6 days</option>
+                        <option value="7">7 days</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>How long will each workout be? ⏱️</label>
+                    <select id="workoutDuration">
+                        <option value="30">30 minutes</option>
+                        <option value="45">45 minutes</option>
+                        <option value="60">60 minutes</option>
+                        <option value="90">90 minutes</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Experience Level 💪</label>
+                    <select id="experience">
+                        <option value="beginner">Beginner - New to fitness</option>
+                        <option value="intermediate">Intermediate - Some experience</option>
+                        <option value="advanced">Advanced - Experienced athlete</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="completeQuiz()">Continue</button>
+            </div>
+        </div>
+
+        <!-- Exercise Selection -->
+        <div id="exerciseScreen" class="screen">
+            <div class="quiz-card">
+                <h2>Choose Your Path 🎮</h2>
+                <p style="margin-bottom: 20px;">Select your favorite exercises or let our AI create a personalized plan for you!</p>
+                <div class="nav-buttons">
+                    <button class="btn" onclick="showExerciseSelector()">Pick My Exercises</button>
+                    <button class="btn btn-secondary" onclick="generateAIWorkout()">AI Generated Plan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exercise Selector -->
+        <div id="exerciseSelectorScreen" class="screen">
+            <div class="quiz-card">
+                <h2>Select Your Favorite Exercises ⭐</h2>
+                <p style="margin-bottom: 20px;">Choose at least 5 exercises you enjoy:</p>
+                <div class="checkbox-group" id="exerciseList"></div>
+                <button class="btn" onclick="saveExercises()" style="margin-top: 20px;">Start Training!</button>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="dashboardScreen" class="screen">
+            <div class="header">
+                <div class="level-badge" id="levelDisplay">Level 1</div>
+                <div class="xp-bar-container">
+                    <div class="xp-bar" id="xpBar">0 / 4 Workouts</div>
+                </div>
+            </div>
+
+            <div class="streak-display">
+                <div class="streak-number" id="streakNumber">0 🔥</div>
+                <div>Day Streak</div>
+            </div>
+
+            <div class="progress-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalWorkouts">0</div>
+                    <div>Total Workouts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalVolume">0</div>
+                    <div>Total Volume (lbs)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPRs">0</div>
+                    <div>Personal Records 🏆</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalCalories">0</div>
+                    <div>Calories Burned</div>
+                </div>
+            </div>
+
+            <div class="quiz-card" style="margin-top: 30px;">
+                <h2>Workout Calendar 📅</h2>
+                <div class="calendar-grid" id="calendar"></div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-success" onclick="startWorkout()">Start Today's Workout 💪</button>
+            </div>
+        </div>
+
+        <!-- Active Workout -->
+        <div id="workoutScreen" class="screen">
+            <div class="ai-message" id="workoutMotivation"></div>
+            <div id="workoutExercises"></div>
+            <button class="add-exercise-btn" onclick="openExerciseLibrary()">+</button>
+            <button class="floating-complete-btn" onclick="completeWorkout()">Complete Workout ✓</button>
+        </div>
+
+        <!-- Exercise Library Modal -->
+        <div id="exerciseLibraryModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Add Exercise</h2>
+                    <button class="close-modal" onclick="closeExerciseLibrary()">×</button>
+                </div>
+                <div class="filter-tabs" id="exerciseFilters">
+                    <div class="filter-tab active" data-filter="all">All</div>
+                    <div class="filter-tab" data-filter="Chest">Chest</div>
+                    <div class="filter-tab" data-filter="Back">Back</div>
+                    <div class="filter-tab" data-filter="Shoulders">Shoulders</div>
+                    <div class="filter-tab" data-filter="Legs">Legs</div>
+                    <div class="filter-tab" data-filter="Arms">Arms</div>
+                    <div class="filter-tab" data-filter="Core">Core</div>
+                    <div class="filter-tab" data-filter="Cardio">Cardio</div>
+                    <div class="filter-tab" data-filter="Full Body">Full Body</div>
+                    <div class="filter-tab" data-filter="Flexibility">Flexibility</div>
+                </div>
+                <div class="exercise-library-grid" id="exerciseLibraryGrid"></div>
+                <button class="btn" onclick="addSelectedExercises()" style="margin-top: 20px; width: 100%;">Add to Workout</button>
+            </div>
+        </div>
+
+        <!-- Workout Summary -->
+        <div id="summaryScreen" class="screen">
+            <div class="summary-card">
+                <h2 style="margin-bottom: 30px;">🎉 Workout Complete!</h2>
+                <div class="summary-stat">
+                    <div class="summary-stat-value" id="summaryTime">0</div>
+                    <div class="summary-stat-label">Minutes</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="summary-stat-value" id="summaryCalories">0</div>
+                    <div class="summary-stat-label">Calories Burned</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="summary-stat-value" id="summaryVolume">0</div>
+                    <div class="summary-stat-label">Total Volume (lbs)</div>
+                </div>
+                <div id="prSection" style="display: none;">
+                    <div class="pr-badge">🏆 NEW PERSONAL RECORD!</div>
+                </div>
+                <div class="summary-stat" style="margin-top: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <div class="summary-stat-value" style="color: white;" id="xpEarned">+0 XP</div>
+                    <div class="summary-stat-label" style="color: white;">Experience Earned</div>
+                </div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn" onclick="backToDashboard()">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        // IMPORTANT: Replace this with your own Firebase config after setup
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY_HERE",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        let firebaseInitialized = false;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            firebaseInitialized = true;
+            console.log('Firebase initialized successfully');
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+            // App will work in demo mode without Firebase
+        }
+
+        const auth = firebaseInitialized ? firebase.auth() : null;
+        const database = firebaseInitialized ? firebase.database() : null;
+        let currentUser = null;
+
+        // Authentication Functions
+        function showLogin() {
+            showScreen('loginScreen');
+        }
+
+        function showSignup() {
+            showScreen('signupScreen');
+        }
+
+        function toggleAccountMenu() {
+            document.getElementById('accountMenu').classList.toggle('active');
+        }
+
+        // Close account menu when clicking outside
+        document.addEventListener('click', function(event) {
+            const accountBtn = document.getElementById('accountBtn');
+            const accountMenu = document.getElementById('accountMenu');
+            if (accountBtn && accountMenu && 
+                !accountBtn.contains(event.target) && 
+                !accountMenu.contains(event.target)) {
+                accountMenu.classList.remove('active');
+            }
+        });
+
+        async function loginUser() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+
+            if (!email || !password) {
+                errorDiv.textContent = 'Please fill in all fields';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (!firebaseInitialized) {
+                errorDiv.textContent = 'Firebase not configured. Check console for setup instructions.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                currentUser = userCredential.user;
+                errorDiv.style.display = 'none';
+                await loadUserData();
+                showLoading(false);
+            } catch (error) {
+                showLoading(false);
+                let message = 'Login failed. Please try again.';
+                if (error.code === 'auth/user-not-found') {
+                    message = 'No account found with this email.';
+                } else if (error.code === 'auth/wrong-password') {
+                    message = 'Incorrect password.';
+                } else if (error.code === 'auth/invalid-email') {
+                    message = 'Invalid email address.';
+                }
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            }
+        }
+
+        async function signupUser() {
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const errorDiv = document.getElementById('signupError');
+            const successDiv = document.getElementById('signupSuccess');
+
+            if (!name || !email || !password) {
+                errorDiv.textContent = 'Please fill in all fields';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (password.length < 6) {
+                errorDiv.textContent = 'Password must be at least 6 characters';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (!firebaseInitialized) {
+                errorDiv.textContent = 'Firebase not configured. Check console for setup instructions.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                currentUser = userCredential.user;
+                
+                // Update profile with name
+                await currentUser.updateProfile({ displayName: name });
+                
+                // Initialize user data in database
+                await database.ref('users/' + currentUser.uid).set({
+                    name: name,
+                    email: email,
+                    createdAt: new Date().toISOString(),
+                    appState: {
+                        user: { name: name },
+                        level: 1,
+                        xp: 0,
+                        streak: 0,
+                        totalWorkouts: 0,
+                        totalVolume: 0,
+                        totalCalories: 0,
+                        totalPRs: 0
+                    }
+                });
+
+                errorDiv.style.display = 'none';
+                successDiv.textContent = 'Account created! Loading your profile...';
+                successDiv.style.display = 'block';
+                
+                setTimeout(async () => {
+                    await loadUserData();
+                    showLoading(false);
+                }, 1000);
+            } catch (error) {
+                showLoading(false);
+                let message = 'Signup failed. Please try again.';
+                if (error.code === 'auth/email-already-in-use') {
+                    message = 'An account with this email already exists.';
+                } else if (error.code === 'auth/invalid-email') {
+                    message = 'Invalid email address.';
+                } else if (error.code === 'auth/weak-password') {
+                    message = 'Password is too weak.';
+                }
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+                successDiv.style.display = 'none';
+            }
+        }
+
+        async function signOutUser() {
+            if (!firebaseInitialized) return;
+            
+            showLoading(true);
+            
+            // Save data before signing out
+            await saveUserData();
+            
+            try {
+                await auth.signOut();
+                currentUser = null;
+                
+                // Reset app state
+                Object.assign(appState, {
+                    user: {},
+                    goals: [],
+                    exerciseType: '',
+                    favoriteExercises: [],
+                    level: 1,
+                    xp: 0,
+                    xpToNextLevel: 200,
+                    streak: 0,
+                    totalWorkouts: 0,
+                    totalVolume: 0,
+                    totalCalories: 0,
+                    totalPRs: 0,
+                    workoutHistory: [],
+                    currentWorkout: null,
+                    workoutStartTime: null,
+                    personalRecords: {}
+                });
+                
+                document.getElementById('accountBtn').style.display = 'none';
+                document.getElementById('accountMenu').classList.remove('active');
+                showLoading(false);
+                showLogin();
+            } catch (error) {
+                showLoading(false);
+                console.error('Sign out error:', error);
+            }
+        }
+
+        async function loadUserData() {
+            if (!firebaseInitialized || !currentUser) return;
+
+            try {
+                const snapshot = await database.ref('users/' + currentUser.uid + '/appState').once('value');
+                const userData = snapshot.val();
+                
+                if (userData) {
+                    // Load saved data into appState
+                    Object.assign(appState, userData);
+                    
+                    // Show account button with email
+                    document.getElementById('userEmail').textContent = currentUser.email.split('@')[0];
+                    document.getElementById('accountInfoEmail').textContent = currentUser.email;
+                    document.getElementById('accountBtn').style.display = 'block';
+                    
+                    // Check if user has completed onboarding
+                    if (userData.user && userData.user.age) {
+                        // User has completed setup, go to dashboard
+                        initializeDashboard();
+                    } else {
+                        // New user, show quiz
+                        showScreen('quizScreen');
+                        document.getElementById('mainHeader').style.display = 'block';
+                    }
+                } else {
+                    // New user, show quiz
+                    document.getElementById('userEmail').textContent = currentUser.email.split('@')[0];
+                    document.getElementById('accountInfoEmail').textContent = currentUser.email;
+                    document.getElementById('accountBtn').style.display = 'block';
+                    showScreen('quizScreen');
+                    document.getElementById('mainHeader').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading user data:', error);
+                showScreen('quizScreen');
+                document.getElementById('mainHeader').style.display = 'block';
+            }
+        }
+
+        async function saveUserData() {
+            if (!firebaseInitialized || !currentUser) return;
+
+            try {
+                await database.ref('users/' + currentUser.uid + '/appState').set(appState);
+                await database.ref('users/' + currentUser.uid + '/lastUpdated').set(new Date().toISOString());
+                console.log('User data saved successfully');
+            } catch (error) {
+                console.error('Error saving user data:', error);
+            }
+        }
+
+        // Auto-save data periodically (every 30 seconds)
+        setInterval(() => {
+            if (currentUser) {
+                saveUserData();
+            }
+        }, 30000);
+
+        function showLoading(show) {
+            document.getElementById('loadingOverlay').classList.toggle('active', show);
+        }
+
+        // Listen for auth state changes
+        if (firebaseInitialized) {
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    currentUser = user;
+                    await loadUserData();
+                } else {
+                    currentUser = null;
+                    showLogin();
+                }
+            });
+        } else {
+            // Demo mode - show instructions
+            console.log('%c🔥 FIREBASE SETUP REQUIRED 🔥', 'font-size: 20px; color: #ff6b6b; font-weight: bold;');
+            console.log('%cTo enable accounts and data sync:', 'font-size: 14px; color: #4ecdc4;');
+            console.log('1. Go to https://console.firebase.google.com');
+            console.log('2. Create a new project (free)');
+            console.log('3. Enable Authentication (Email/Password)');
+            console.log('4. Enable Realtime Database');
+            console.log('5. Copy your config and replace firebaseConfig in the code');
+            console.log('%cFor now, the app will work without accounts.', 'font-size: 14px; color: #95e1d3;');
+            
+            // Skip auth screens in demo mode
+            showScreen('quizScreen');
+            document.getElementById('mainHeader').style.display = 'block';
+        }
+
+        // App State
+        const appState = {
+            user: {},
+            goals: [],
+            exerciseType: '',
+            favoriteExercises: [],
+            level: 1,
+            xp: 0,
+            xpToNextLevel: 200, // 4 workouts × 50 base XP
+            streak: 0,
+            totalWorkouts: 0,
+            totalVolume: 0,
+            totalCalories: 0,
+            totalPRs: 0,
+            workoutHistory: [],
+            currentWorkout: null,
+            workoutStartTime: null,
+            personalRecords: {}
+        };
+
+        // Exercise Database
+        const exerciseDatabase = {
+            'Bodybuilding': [
+                { name: 'Bench Press', type: 'weight', muscleGroup: 'Chest' },
+                { name: 'Squat', type: 'weight', muscleGroup: 'Legs' },
+                { name: 'Deadlift', type: 'weight', muscleGroup: 'Back' },
+                { name: 'Overhead Press', type: 'weight', muscleGroup: 'Shoulders' },
+                { name: 'Barbell Row', type: 'weight', muscleGroup: 'Back' },
+                { name: 'Pull-ups', type: 'reps', muscleGroup: 'Back' },
+                { name: 'Dumbbell Curl', type: 'weight', muscleGroup: 'Biceps' },
+                { name: 'Tricep Dips', type: 'reps', muscleGroup: 'Triceps' },
+                { name: 'Lat Pulldown', type: 'weight', muscleGroup: 'Back' },
+                { name: 'Leg Press', type: 'weight', muscleGroup: 'Legs' }
+            ],
+            'CrossFit': [
+                { name: 'Box Jumps', type: 'reps', muscleGroup: 'Legs' },
+                { name: 'Burpees', type: 'reps', muscleGroup: 'Full Body' },
+                { name: 'Kettlebell Swings', type: 'weight', muscleGroup: 'Full Body' },
+                { name: 'Wall Balls', type: 'reps', muscleGroup: 'Full Body' },
+                { name: 'Rowing', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Thrusters', type: 'weight', muscleGroup: 'Full Body' },
+                { name: 'Clean and Jerk', type: 'weight', muscleGroup: 'Full Body' },
+                { name: 'Double Unders', type: 'reps', muscleGroup: 'Cardio' },
+                { name: 'Assault Bike', type: 'duration', muscleGroup: 'Cardio' },
+                { name: 'Rope Climbs', type: 'reps', muscleGroup: 'Full Body' }
+            ],
+            'Calisthenics': [
+                { name: 'Push-ups', type: 'reps', muscleGroup: 'Chest' },
+                { name: 'Pull-ups', type: 'reps', muscleGroup: 'Back' },
+                { name: 'Dips', type: 'reps', muscleGroup: 'Triceps' },
+                { name: 'Handstand Push-ups', type: 'reps', muscleGroup: 'Shoulders' },
+                { name: 'Pistol Squats', type: 'reps', muscleGroup: 'Legs' },
+                { name: 'L-Sits', type: 'duration', muscleGroup: 'Core' },
+                { name: 'Muscle-ups', type: 'reps', muscleGroup: 'Full Body' },
+                { name: 'Plank', type: 'duration', muscleGroup: 'Core' },
+                { name: 'Hanging Leg Raises', type: 'reps', muscleGroup: 'Core' },
+                { name: 'Dragon Flags', type: 'reps', muscleGroup: 'Core' }
+            ],
+            'HIIT': [
+                { name: 'Sprints', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Mountain Climbers', type: 'reps', muscleGroup: 'Full Body' },
+                { name: 'Jump Squats', type: 'reps', muscleGroup: 'Legs' },
+                { name: 'High Knees', type: 'duration', muscleGroup: 'Cardio' },
+                { name: 'Burpees', type: 'reps', muscleGroup: 'Full Body' },
+                { name: 'Battle Ropes', type: 'duration', muscleGroup: 'Full Body' },
+                { name: 'Jumping Jacks', type: 'reps', muscleGroup: 'Cardio' },
+                { name: 'Shuttle Runs', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Box Jumps', type: 'reps', muscleGroup: 'Legs' },
+                { name: 'Plank Jacks', type: 'reps', muscleGroup: 'Core' }
+            ],
+            'Running': [
+                { name: 'Easy Run', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Tempo Run', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Interval Training', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Long Run', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Hill Sprints', type: 'reps', muscleGroup: 'Cardio' },
+                { name: 'Fartlek', type: 'duration', muscleGroup: 'Cardio' }
+            ],
+            'Pilates': [
+                { name: 'The Hundred', type: 'reps', muscleGroup: 'Core' },
+                { name: 'Roll Up', type: 'reps', muscleGroup: 'Core' },
+                { name: 'Single Leg Circles', type: 'reps', muscleGroup: 'Core' },
+                { name: 'Rolling Like a Ball', type: 'reps', muscleGroup: 'Core' },
+                { name: 'Spine Stretch', type: 'reps', muscleGroup: 'Flexibility' },
+                { name: 'Swan Dive', type: 'reps', muscleGroup: 'Back' },
+                { name: 'Leg Pull Front', type: 'reps', muscleGroup: 'Core' },
+                { name: 'Teaser', type: 'reps', muscleGroup: 'Core' }
+            ],
+            'Yoga': [
+                { name: 'Downward Dog', type: 'duration', muscleGroup: 'Full Body' },
+                { name: 'Warrior I', type: 'duration', muscleGroup: 'Legs' },
+                { name: 'Warrior II', type: 'duration', muscleGroup: 'Legs' },
+                { name: 'Triangle Pose', type: 'duration', muscleGroup: 'Core' },
+                { name: 'Tree Pose', type: 'duration', muscleGroup: 'Balance' },
+                { name: 'Child\'s Pose', type: 'duration', muscleGroup: 'Flexibility' },
+                { name: 'Cobra Pose', type: 'duration', muscleGroup: 'Back' },
+                { name: 'Plank Pose', type: 'duration', muscleGroup: 'Core' },
+                { name: 'Chair Pose', type: 'duration', muscleGroup: 'Legs' },
+                { name: 'Pigeon Pose', type: 'duration', muscleGroup: 'Flexibility' }
+            ],
+            'Swimming': [
+                { name: 'Freestyle', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Backstroke', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Breaststroke', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Butterfly', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Kickboard Drills', type: 'distance', muscleGroup: 'Legs' },
+                { name: 'Pull Buoy Sets', type: 'distance', muscleGroup: 'Upper Body' },
+                { name: 'Interval Sprints', type: 'distance', muscleGroup: 'Cardio' },
+                { name: 'Endurance Swim', type: 'distance', muscleGroup: 'Cardio' }
+            ]
+        };
+
+        // Comprehensive Exercise Library
+        const exerciseLibrary = [
+            // Chest
+            { name: 'Bench Press', type: 'weight', muscleGroup: 'Chest' },
+            { name: 'Incline Bench Press', type: 'weight', muscleGroup: 'Chest' },
+            { name: 'Decline Bench Press', type: 'weight', muscleGroup: 'Chest' },
+            { name: 'Dumbbell Fly', type: 'weight', muscleGroup: 'Chest' },
+            { name: 'Cable Crossover', type: 'weight', muscleGroup: 'Chest' },
+            { name: 'Push-ups', type: 'reps', muscleGroup: 'Chest' },
+            { name: 'Chest Dips', type: 'reps', muscleGroup: 'Chest' },
+            
+            // Back
+            { name: 'Deadlift', type: 'weight', muscleGroup: 'Back' },
+            { name: 'Barbell Row', type: 'weight', muscleGroup: 'Back' },
+            { name: 'T-Bar Row', type: 'weight', muscleGroup: 'Back' },
+            { name: 'Lat Pulldown', type: 'weight', muscleGroup: 'Back' },
+            { name: 'Pull-ups', type: 'reps', muscleGroup: 'Back' },
+            { name: 'Chin-ups', type: 'reps', muscleGroup: 'Back' },
+            { name: 'Seated Cable Row', type: 'weight', muscleGroup: 'Back' },
+            { name: 'Single Arm Dumbbell Row', type: 'weight', muscleGroup: 'Back' },
+            
+            // Shoulders
+            { name: 'Overhead Press', type: 'weight', muscleGroup: 'Shoulders' },
+            { name: 'Dumbbell Shoulder Press', type: 'weight', muscleGroup: 'Shoulders' },
+            { name: 'Lateral Raises', type: 'weight', muscleGroup: 'Shoulders' },
+            { name: 'Front Raises', type: 'weight', muscleGroup: 'Shoulders' },
+            { name: 'Rear Delt Fly', type: 'weight', muscleGroup: 'Shoulders' },
+            { name: 'Arnold Press', type: 'weight', muscleGroup: 'Shoulders' },
+            { name: 'Face Pulls', type: 'weight', muscleGroup: 'Shoulders' },
+            
+            // Legs
+            { name: 'Squat', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Front Squat', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Leg Press', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Romanian Deadlift', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Leg Curl', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Leg Extension', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Lunges', type: 'reps', muscleGroup: 'Legs' },
+            { name: 'Bulgarian Split Squat', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Calf Raises', type: 'weight', muscleGroup: 'Legs' },
+            { name: 'Pistol Squats', type: 'reps', muscleGroup: 'Legs' },
+            
+            // Arms
+            { name: 'Barbell Curl', type: 'weight', muscleGroup: 'Biceps' },
+            { name: 'Dumbbell Curl', type: 'weight', muscleGroup: 'Biceps' },
+            { name: 'Hammer Curl', type: 'weight', muscleGroup: 'Biceps' },
+            { name: 'Preacher Curl', type: 'weight', muscleGroup: 'Biceps' },
+            { name: 'Tricep Dips', type: 'reps', muscleGroup: 'Triceps' },
+            { name: 'Tricep Pushdown', type: 'weight', muscleGroup: 'Triceps' },
+            { name: 'Overhead Tricep Extension', type: 'weight', muscleGroup: 'Triceps' },
+            { name: 'Skull Crushers', type: 'weight', muscleGroup: 'Triceps' },
+            { name: 'Close Grip Bench Press', type: 'weight', muscleGroup: 'Triceps' },
+            
+            // Core
+            { name: 'Plank', type: 'duration', muscleGroup: 'Core' },
+            { name: 'Side Plank', type: 'duration', muscleGroup: 'Core' },
+            { name: 'Crunches', type: 'reps', muscleGroup: 'Core' },
+            { name: 'Bicycle Crunches', type: 'reps', muscleGroup: 'Core' },
+            { name: 'Russian Twists', type: 'reps', muscleGroup: 'Core' },
+            { name: 'Hanging Leg Raises', type: 'reps', muscleGroup: 'Core' },
+            { name: 'Ab Wheel Rollout', type: 'reps', muscleGroup: 'Core' },
+            { name: 'Mountain Climbers', type: 'reps', muscleGroup: 'Core' },
+            { name: 'L-Sits', type: 'duration', muscleGroup: 'Core' },
+            
+            // Cardio
+            { name: 'Running', type: 'distance', muscleGroup: 'Cardio' },
+            { name: 'Cycling', type: 'distance', muscleGroup: 'Cardio' },
+            { name: 'Rowing', type: 'distance', muscleGroup: 'Cardio' },
+            { name: 'Jump Rope', type: 'duration', muscleGroup: 'Cardio' },
+            { name: 'Burpees', type: 'reps', muscleGroup: 'Cardio' },
+            { name: 'Box Jumps', type: 'reps', muscleGroup: 'Cardio' },
+            { name: 'Sprints', type: 'distance', muscleGroup: 'Cardio' },
+            { name: 'Stair Climbing', type: 'duration', muscleGroup: 'Cardio' },
+            
+            // Functional/Olympic
+            { name: 'Clean and Jerk', type: 'weight', muscleGroup: 'Full Body' },
+            { name: 'Snatch', type: 'weight', muscleGroup: 'Full Body' },
+            { name: 'Kettlebell Swings', type: 'weight', muscleGroup: 'Full Body' },
+            { name: 'Turkish Get-Up', type: 'weight', muscleGroup: 'Full Body' },
+            { name: 'Farmer\'s Walk', type: 'distance', muscleGroup: 'Full Body' },
+            { name: 'Sled Push', type: 'distance', muscleGroup: 'Full Body' },
+            { name: 'Battle Ropes', type: 'duration', muscleGroup: 'Full Body' },
+            { name: 'Wall Balls', type: 'reps', muscleGroup: 'Full Body' },
+            
+            // Yoga
+            { name: 'Downward Dog', type: 'duration', muscleGroup: 'Flexibility' },
+            { name: 'Warrior I', type: 'duration', muscleGroup: 'Flexibility' },
+            { name: 'Warrior II', type: 'duration', muscleGroup: 'Flexibility' },
+            { name: 'Triangle Pose', type: 'duration', muscleGroup: 'Flexibility' },
+            { name: 'Tree Pose', type: 'duration', muscleGroup: 'Balance' },
+            { name: 'Child\'s Pose', type: 'duration', muscleGroup: 'Flexibility' },
+            { name: 'Cobra Pose', type: 'duration', muscleGroup: 'Flexibility' },
+            { name: 'Pigeon Pose', type: 'duration', muscleGroup: 'Flexibility' }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Exercise type selection
+            document.querySelectorAll('.exercise-type-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.exercise-type-btn').forEach(b => b.classList.remove('selected'));
+                    this.classList.add('selected');
+                    appState.exerciseType = this.dataset.type;
+                });
+            });
+
+            // Goal selection
+            document.querySelectorAll('.checkbox-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const goal = this.dataset.goal;
+                    if (appState.goals.includes(goal)) {
+                        appState.goals = appState.goals.filter(g => g !== goal);
+                    } else {
+                        appState.goals.push(goal);
+                    }
+                });
+            });
+        }
+
+        function completeQuiz() {
+            appState.user.gender = document.getElementById('gender').value;
+            appState.user.age = parseInt(document.getElementById('age').value);
+            appState.user.height = parseInt(document.getElementById('height').value);
+            appState.user.weight = parseInt(document.getElementById('weight').value);
+            appState.user.workoutDays = parseInt(document.getElementById('workoutDays').value);
+            appState.user.workoutDuration = parseInt(document.getElementById('workoutDuration').value);
+            appState.user.experience = document.getElementById('experience').value;
+
+            if (!appState.user.age || !appState.user.height || !appState.user.weight || !appState.exerciseType) {
+                alert('Please fill in all fields and select an exercise type!');
+                return;
+            }
+
+            // Save to Firebase
+            saveUserData();
+
+            showScreen('exerciseScreen');
+        }
+
+        function showExerciseSelector() {
+            const exercises = exerciseDatabase[appState.exerciseType] || [];
+            const container = document.getElementById('exerciseList');
+            container.innerHTML = exercises.map(ex => 
+                `<div class="checkbox-item" onclick="toggleExercise('${ex.name}')">${ex.name}</div>`
+            ).join('');
+            showScreen('exerciseSelectorScreen');
+        }
+
+        function toggleExercise(name) {
+            event.target.classList.toggle('selected');
+            if (appState.favoriteExercises.includes(name)) {
+                appState.favoriteExercises = appState.favoriteExercises.filter(e => e !== name);
+            } else {
+                appState.favoriteExercises.push(name);
+            }
+        }
+
+        function generateAIWorkout() {
+            // AI-generated workout based on user preferences
+            const exercises = exerciseDatabase[appState.exerciseType] || [];
+            const numExercises = appState.user.experience === 'beginner' ? 5 : 
+                                 appState.user.experience === 'intermediate' ? 7 : 10;
+            appState.favoriteExercises = exercises.slice(0, numExercises).map(e => e.name);
+            saveUserData();
+            initializeDashboard();
+        }
+
+        function saveExercises() {
+            if (appState.favoriteExercises.length < 5) {
+                alert('Please select at least 5 exercises!');
+                return;
+            }
+            saveUserData();
+            initializeDashboard();
+        }
+
+        function initializeDashboard() {
+            showScreen('dashboardScreen');
+            updateDashboard();
+            generateCalendar();
+        }
+
+        function updateDashboard() {
+            document.getElementById('levelDisplay').textContent = `Level ${appState.level}`;
+            
+            // Calculate workouts until next level
+            const workoutsUntilNextLevel = 4 - (appState.totalWorkouts % 4);
+            const workoutsInCurrentLevel = appState.totalWorkouts % 4;
+            
+            document.getElementById('xpBar').style.width = `${(workoutsInCurrentLevel / 4) * 100}%`;
+            document.getElementById('xpBar').textContent = `${workoutsInCurrentLevel} / 4 Workouts`;
+            
+            document.getElementById('streakNumber').textContent = `${appState.streak} 🔥`;
+            document.getElementById('totalWorkouts').textContent = appState.totalWorkouts;
+            document.getElementById('totalVolume').textContent = appState.totalVolume.toLocaleString();
+            document.getElementById('totalCalories').textContent = appState.totalCalories.toLocaleString();
+            document.getElementById('totalPRs').textContent = appState.totalPRs;
+        }
+
+        function generateCalendar() {
+            const calendar = document.getElementById('calendar');
+            const today = new Date();
+            const dayOfWeek = today.getDay();
+            
+            let html = '';
+            const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+            days.forEach(d => html += `<div style="font-weight: bold; color: #667eea;">${d}</div>`);
+            
+            for (let i = 0; i < 28; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - 27 + i);
+                const isCompleted = appState.workoutHistory.some(w => 
+                    new Date(w.date).toDateString() === date.toDateString()
+                );
+                const isToday = date.toDateString() === today.toDateString();
+                
+                html += `<div class="calendar-day ${isCompleted ? 'completed' : ''} ${isToday ? 'today' : ''}">
+                    ${isCompleted ? '✓' : ''}
+                </div>`;
+            }
+            
+            calendar.innerHTML = html;
+        }
+
+        function startWorkout() {
+            const exercises = exerciseDatabase[appState.exerciseType] || [];
+            const selectedExercises = exercises.filter(e => appState.favoriteExercises.includes(e.name));
+            
+            // Generate workout (3-6 exercises based on experience)
+            const workoutSize = appState.user.experience === 'beginner' ? 3 : 
+                               appState.user.experience === 'intermediate' ? 4 : 6;
+            const shuffled = [...selectedExercises].sort(() => Math.random() - 0.5);
+            const todaysWorkout = shuffled.slice(0, workoutSize);
+            
+            appState.currentWorkout = todaysWorkout;
+            appState.workoutStartTime = new Date();
+            
+            // Motivation message
+            const motivations = [
+                "Let's crush this workout! 💪",
+                "Time to level up your fitness! 🚀",
+                "You've got this, champion! 🏆",
+                "Every rep brings you closer to your goals! ⭐",
+                "Let's make today count! 🔥"
+            ];
+            document.getElementById('workoutMotivation').textContent = 
+                motivations[Math.floor(Math.random() * motivations.length)];
+            
+            // Render exercises
+            const container = document.getElementById('workoutExercises');
+            container.innerHTML = todaysWorkout.map((ex, idx) => {
+                // Initialize set count for each exercise
+                const initialSets = appState.user.experience === 'beginner' ? 3 : 
+                                   appState.user.experience === 'intermediate' ? 4 : 5;
+                ex.setCount = initialSets;
+                
+                return `
+                <div class="workout-card" id="exercise-${idx}">
+                    <div class="exercise-item">
+                        <div class="exercise-header">${ex.name}</div>
+                        <div style="color: #636e72; margin-bottom: 10px;">${ex.muscleGroup} • ${ex.type}</div>
+                        <div id="sets-container-${idx}">
+                            ${generateExerciseInputs(ex, idx)}
+                        </div>
+                        <div class="set-controls">
+                            <button class="remove-set-btn" onclick="removeSet(${idx})" id="remove-btn-${idx}">− Remove Set</button>
+                            <button class="add-set-btn" onclick="addSet(${idx})" id="add-btn-${idx}">+ Add Set</button>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+            
+            showScreen('workoutScreen');
+        }
+
+        function addSet(exerciseIdx) {
+            console.log('Adding set to exercise:', exerciseIdx);
+            const exercise = appState.currentWorkout[exerciseIdx];
+            console.log('Exercise before:', exercise);
+            
+            if (!exercise) {
+                console.error('Exercise not found at index:', exerciseIdx);
+                return;
+            }
+            
+            // Initialize setCount if it doesn't exist
+            if (!exercise.setCount) {
+                exercise.setCount = appState.user.experience === 'beginner' ? 3 : 
+                                   appState.user.experience === 'intermediate' ? 4 : 5;
+            }
+            
+            const oldSetCount = exercise.setCount;
+            
+            // Save current input values before re-rendering
+            const currentValues = [];
+            for (let i = 0; i < oldSetCount; i++) {
+                const input = document.getElementById(`ex${exerciseIdx}_set${i}`);
+                const checkbox = document.getElementById(`ex${exerciseIdx}_check${i}`);
+                if (input) {
+                    currentValues.push({
+                        value: input.value,
+                        checked: checkbox ? checkbox.checked : false
+                    });
+                }
+            }
+            
+            console.log('Saved values:', currentValues);
+            
+            // Increment set count
+            exercise.setCount = oldSetCount + 1;
+            console.log('New set count:', exercise.setCount);
+            
+            // Re-render the exercise
+            const container = document.getElementById(`sets-container-${exerciseIdx}`);
+            if (!container) {
+                console.error('Container not found for exercise:', exerciseIdx);
+                return;
+            }
+            
+            container.innerHTML = generateExerciseInputs(exercise, exerciseIdx);
+            
+            // Restore saved values
+            currentValues.forEach((data, i) => {
+                const input = document.getElementById(`ex${exerciseIdx}_set${i}`);
+                const checkbox = document.getElementById(`ex${exerciseIdx}_check${i}`);
+                const durationDisplay = document.getElementById(`ex${exerciseIdx}_duration_display`);
+                
+                if (input && data.value) {
+                    input.value = data.value;
+                    if (checkbox && data.checked) {
+                        checkbox.checked = true;
+                        input.classList.add('completed');
+                    }
+                    
+                    // If this is a duration exercise, update the display
+                    if (durationDisplay && data.value) {
+                        const seconds = parseInt(data.value) || 30;
+                        if (seconds >= 60) {
+                            const minutes = Math.floor(seconds / 60);
+                            const secs = seconds % 60;
+                            durationDisplay.textContent = secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+                        } else {
+                            durationDisplay.textContent = `${seconds}s`;
+                        }
+                    }
+                }
+            });
+            
+            console.log('Set added successfully');
+        }
+
+        function removeSet(exerciseIdx) {
+            console.log('Removing set from exercise:', exerciseIdx);
+            const exercise = appState.currentWorkout[exerciseIdx];
+            console.log('Exercise before:', exercise);
+            
+            if (!exercise) {
+                console.error('Exercise not found at index:', exerciseIdx);
+                return;
+            }
+            
+            // Initialize setCount if it doesn't exist
+            if (!exercise.setCount) {
+                exercise.setCount = appState.user.experience === 'beginner' ? 3 : 
+                                   appState.user.experience === 'intermediate' ? 4 : 5;
+            }
+            
+            const currentCount = exercise.setCount;
+            
+            if (currentCount <= 1) {
+                alert("Can't remove the last set!");
+                return;
+            }
+            
+            // Save current input values before re-rendering (except the last one)
+            const currentValues = [];
+            for (let i = 0; i < currentCount - 1; i++) {
+                const input = document.getElementById(`ex${exerciseIdx}_set${i}`);
+                const checkbox = document.getElementById(`ex${exerciseIdx}_check${i}`);
+                if (input) {
+                    currentValues.push({
+                        value: input.value,
+                        checked: checkbox ? checkbox.checked : false
+                    });
+                }
+            }
+            
+            console.log('Saved values:', currentValues);
+            
+            // Decrement set count
+            exercise.setCount = currentCount - 1;
+            console.log('New set count:', exercise.setCount);
+            
+            // Re-render the exercise
+            const container = document.getElementById(`sets-container-${exerciseIdx}`);
+            if (!container) {
+                console.error('Container not found for exercise:', exerciseIdx);
+                return;
+            }
+            
+            container.innerHTML = generateExerciseInputs(exercise, exerciseIdx);
+            
+            // Restore saved values
+            currentValues.forEach((data, i) => {
+                const input = document.getElementById(`ex${exerciseIdx}_set${i}`);
+                const checkbox = document.getElementById(`ex${exerciseIdx}_check${i}`);
+                const durationDisplay = document.getElementById(`ex${exerciseIdx}_duration_display`);
+                
+                if (input && data.value) {
+                    input.value = data.value;
+                    if (checkbox && data.checked) {
+                        checkbox.checked = true;
+                        input.classList.add('completed');
+                    }
+                    
+                    // If this is a duration exercise, update the display
+                    if (durationDisplay && data.value) {
+                        const seconds = parseInt(data.value) || 30;
+                        if (seconds >= 60) {
+                            const minutes = Math.floor(seconds / 60);
+                            const secs = seconds % 60;
+                            durationDisplay.textContent = secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+                        } else {
+                            durationDisplay.textContent = `${seconds}s`;
+                        }
+                    }
+                }
+            });
+            
+            console.log('Set removed successfully');
+        }
+
+        function saveSetValues(exerciseIdx, maxSets) {
+            const values = [];
+            for (let i = 0; i < maxSets; i++) {
+                const input = document.getElementById(`ex${exerciseIdx}_set${i}`);
+                const checkbox = document.getElementById(`ex${exerciseIdx}_check${i}`);
+                if (input) {
+                    values.push({
+                        value: input.value,
+                        checked: checkbox ? checkbox.checked : false
+                    });
+                }
+            }
+            return values;
+        }
+
+        function restoreSetValues(exerciseIdx, values) {
+            values.forEach((data, i) => {
+                const input = document.getElementById(`ex${exerciseIdx}_set${i}`);
+                const checkbox = document.getElementById(`ex${exerciseIdx}_check${i}`);
+                const durationDisplay = document.getElementById(`ex${exerciseIdx}_duration_display`);
+                
+                if (input) {
+                    input.value = data.value;
+                    if (checkbox && data.checked) {
+                        checkbox.checked = true;
+                        input.classList.add('completed');
+                    }
+                    
+                    // If this is a duration exercise, update the display
+                    if (durationDisplay && data.value) {
+                        const seconds = parseInt(data.value) || 30;
+                        if (seconds >= 60) {
+                            const minutes = Math.floor(seconds / 60);
+                            const secs = seconds % 60;
+                            durationDisplay.textContent = secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+                        } else {
+                            durationDisplay.textContent = `${seconds}s`;
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateExerciseInputs(exercise, idx) {
+            const sets = exercise.setCount || (appState.user.experience === 'beginner' ? 3 : 
+                        appState.user.experience === 'intermediate' ? 4 : 5);
+            
+            if (exercise.type === 'weight') {
+                return `
+                    <div style="margin-bottom: 10px; font-weight: bold;">Sets × Reps × Weight</div>
+                    <div class="set-inputs">
+                        ${Array(sets).fill(0).map((_, i) => `
+                            <div class="set-container">
+                                <div class="set-label">Set ${i + 1}</div>
+                                <div class="set-input-wrapper">
+                                    <input type="text" class="set-input" id="ex${idx}_set${i}" 
+                                           placeholder="8 × 135lb">
+                                </div>
+                                <input type="checkbox" class="set-checkbox" id="ex${idx}_check${i}" 
+                                       onchange="toggleSetComplete(${idx}, ${i})">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (exercise.type === 'reps') {
+                return `
+                    <div style="margin-bottom: 10px; font-weight: bold;">Sets × Reps</div>
+                    <div class="set-inputs">
+                        ${Array(sets).fill(0).map((_, i) => `
+                            <div class="set-container">
+                                <div class="set-label">Set ${i + 1}</div>
+                                <div class="set-input-wrapper">
+                                    <input type="text" class="set-input" id="ex${idx}_set${i}" 
+                                           placeholder="10 reps">
+                                </div>
+                                <input type="checkbox" class="set-checkbox" id="ex${idx}_check${i}" 
+                                       onchange="toggleSetComplete(${idx}, ${i})">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (exercise.type === 'distance') {
+                return `
+                    <div style="margin-bottom: 10px; font-weight: bold;">Distance & Time</div>
+                    <div class="set-container" style="width: 100%;">
+                        <div class="set-label">Distance</div>
+                        <div class="set-input-wrapper">
+                            <input type="text" class="set-input" id="ex${idx}_set0" 
+                                   placeholder="3.5 miles" style="width: 100%;">
+                        </div>
+                        <input type="checkbox" class="set-checkbox" id="ex${idx}_check0" 
+                               onchange="toggleSetComplete(${idx}, 0)">
+                    </div>
+                    <div class="set-container" style="width: 100%; margin-top: 15px;">
+                        <div class="set-label">Time</div>
+                        <div class="set-input-wrapper">
+                            <input type="text" class="set-input" id="ex${idx}_set1" 
+                                   placeholder="28:30 min" style="width: 100%;">
+                        </div>
+                        <input type="checkbox" class="set-checkbox" id="ex${idx}_check1" 
+                               onchange="toggleSetComplete(${idx}, 1)">
+                    </div>
+                `;
+            } else if (exercise.type === 'duration') {
+                return `
+                    <div style="margin-bottom: 10px; font-weight: bold;">Duration</div>
+                    <div class="set-container" style="width: 100%;">
+                        <div class="set-label">Set 1</div>
+                        <div class="duration-picker">
+                            <button class="duration-btn" onclick="adjustDuration(${idx}, 0, -15)" type="button">−</button>
+                            <div class="duration-display" id="ex${idx}_duration_display">30s</div>
+                            <button class="duration-btn" onclick="adjustDuration(${idx}, 0, 15)" type="button">+</button>
+                        </div>
+                        <input type="hidden" class="set-input" id="ex${idx}_set0" value="30">
+                        <input type="checkbox" class="set-checkbox" id="ex${idx}_check0" 
+                               onchange="toggleSetComplete(${idx}, 0)">
+                    </div>
+                `;
+            }
+        }
+
+        function adjustDuration(exerciseIdx, setIdx, change) {
+            const input = document.getElementById(`ex${exerciseIdx}_set${setIdx}`);
+            const display = document.getElementById(`ex${exerciseIdx}_duration_display`);
+            
+            let currentSeconds = parseInt(input.value) || 30;
+            currentSeconds += change;
+            
+            // Limit between 15 seconds and 5 minutes (300 seconds)
+            if (currentSeconds < 15) currentSeconds = 15;
+            if (currentSeconds > 300) currentSeconds = 300;
+            
+            input.value = currentSeconds;
+            
+            // Format display
+            if (currentSeconds >= 60) {
+                const minutes = Math.floor(currentSeconds / 60);
+                const seconds = currentSeconds % 60;
+                display.textContent = seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+            } else {
+                display.textContent = `${currentSeconds}s`;
+            }
+        }
+
+        let selectedLibraryExercises = [];
+        let currentFilter = 'all';
+
+        function openExerciseLibrary() {
+            selectedLibraryExercises = [];
+            renderExerciseLibrary('all');
+            document.getElementById('exerciseLibraryModal').classList.add('active');
+            
+            // Setup filter tabs
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.onclick = function() {
+                    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    const filter = this.dataset.filter;
+                    currentFilter = filter;
+                    renderExerciseLibrary(filter);
+                };
+            });
+        }
+
+        function closeExerciseLibrary() {
+            document.getElementById('exerciseLibraryModal').classList.remove('active');
+        }
+
+        function renderExerciseLibrary(filter) {
+            const grid = document.getElementById('exerciseLibraryGrid');
+            let exercises = exerciseLibrary;
+            
+            if (filter !== 'all') {
+                exercises = exerciseLibrary.filter(ex => {
+                    // Match by muscle group or partial match
+                    return ex.muscleGroup === filter || 
+                           ex.muscleGroup.includes(filter) ||
+                           (filter === 'Arms' && (ex.muscleGroup === 'Biceps' || ex.muscleGroup === 'Triceps'));
+                });
+            }
+            
+            grid.innerHTML = exercises.map((ex, idx) => `
+                <div class="exercise-library-item" onclick="toggleLibraryExercise(${idx}, '${filter}')" id="lib-ex-${idx}">
+                    <div class="exercise-name">${ex.name}</div>
+                    <div class="exercise-meta">${ex.muscleGroup} • ${ex.type}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleLibraryExercise(idx, filter) {
+            const element = document.getElementById(`lib-ex-${idx}`);
+            element.classList.toggle('selected');
+            
+            let exercises = exerciseLibrary;
+            if (filter !== 'all') {
+                exercises = exerciseLibrary.filter(ex => {
+                    return ex.muscleGroup === filter || 
+                           ex.muscleGroup.includes(filter) ||
+                           (filter === 'Arms' && (ex.muscleGroup === 'Biceps' || ex.muscleGroup === 'Triceps'));
+                });
+            }
+            
+            const exercise = exercises[idx];
+            const exerciseIndex = selectedLibraryExercises.findIndex(e => e.name === exercise.name);
+            
+            if (exerciseIndex > -1) {
+                selectedLibraryExercises.splice(exerciseIndex, 1);
+            } else {
+                selectedLibraryExercises.push(exercise);
+            }
+        }
+
+        function addSelectedExercises() {
+            if (selectedLibraryExercises.length === 0) {
+                alert('Please select at least one exercise!');
+                return;
+            }
+            
+            // Add exercises to current workout
+            selectedLibraryExercises.forEach(ex => {
+                const initialSets = appState.user.experience === 'beginner' ? 3 : 
+                                   appState.user.experience === 'intermediate' ? 4 : 5;
+                ex.setCount = initialSets;
+                appState.currentWorkout.push(ex);
+            });
+            
+            // Re-render workout
+            const container = document.getElementById('workoutExercises');
+            container.innerHTML = appState.currentWorkout.map((ex, idx) => {
+                return `
+                <div class="workout-card" id="exercise-${idx}">
+                    <div class="exercise-item">
+                        <div class="exercise-header">${ex.name}</div>
+                        <div style="color: #636e72; margin-bottom: 10px;">${ex.muscleGroup} • ${ex.type}</div>
+                        <div id="sets-container-${idx}">
+                            ${generateExerciseInputs(ex, idx)}
+                        </div>
+                        <div class="set-controls">
+                            <button class="remove-set-btn" onclick="removeSet(${idx})" id="remove-btn-${idx}">− Remove Set</button>
+                            <button class="add-set-btn" onclick="addSet(${idx})" id="add-btn-${idx}">+ Add Set</button>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+            
+            closeExerciseLibrary();
+        }
+
+        function toggleSetComplete(exerciseIdx, setIdx) {
+            const checkbox = document.getElementById(`ex${exerciseIdx}_check${setIdx}`);
+            const input = document.getElementById(`ex${exerciseIdx}_set${setIdx}`);
+            
+            if (checkbox.checked) {
+                input.classList.add('completed');
+            } else {
+                input.classList.remove('completed');
+            }
+        }
+
+        function completeWorkout() {
+            const endTime = new Date();
+            const duration = Math.round((endTime - appState.workoutStartTime) / 60000);
+            
+            // Calculate volume and calories
+            let totalVolume = 0;
+            const caloriesPerMinute = 8; // Rough estimate
+            const calories = duration * caloriesPerMinute;
+            
+            // Check for PRs (simplified)
+            let hasPR = Math.random() > 0.7; // 30% chance of PR
+            if (hasPR) {
+                appState.totalPRs++;
+            }
+            
+            // Calculate XP
+            const baseXP = 50;
+            const durationBonus = Math.floor(duration / 10) * 5;
+            const xpEarned = baseXP + durationBonus;
+            
+            // Update stats
+            appState.xp += xpEarned;
+            appState.totalWorkouts++;
+            appState.totalCalories += calories;
+            appState.totalVolume += totalVolume;
+            
+            // Level up every 4 workouts
+            if (appState.totalWorkouts % 4 === 0) {
+                appState.level++;
+                appState.xp = 0; // Reset XP for visual feedback
+            }
+            
+            // Update XP to next level (always 4 workouts worth of base XP)
+            const workoutsUntilNextLevel = 4 - (appState.totalWorkouts % 4);
+            appState.xpToNextLevel = workoutsUntilNextLevel * 50;
+            
+            // Update streak
+            const today = new Date().toDateString();
+            const lastWorkout = appState.workoutHistory[appState.workoutHistory.length - 1];
+            if (!lastWorkout || new Date(lastWorkout.date).toDateString() !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (lastWorkout && new Date(lastWorkout.date).toDateString() === yesterday.toDateString()) {
+                    appState.streak++;
+                } else {
+                    appState.streak = 1;
+                }
+            }
+            
+            // Save workout
+            appState.workoutHistory.push({
+                date: new Date(),
+                duration,
+                calories,
+                volume: totalVolume,
+                exercises: appState.currentWorkout
+            });
+            
+            // Show summary
+            document.getElementById('summaryTime').textContent = duration;
+            document.getElementById('summaryCalories').textContent = calories;
+            document.getElementById('summaryVolume').textContent = totalVolume.toLocaleString();
+            document.getElementById('xpEarned').textContent = `+${xpEarned} XP`;
+            document.getElementById('prSection').style.display = hasPR ? 'block' : 'none';
+            
+            // Save to Firebase
+            saveUserData();
+            
+            showScreen('summaryScreen');
+        }
+
+        function backToDashboard() {
+            updateDashboard();
+            generateCalendar();
+            showScreen('dashboardScreen');
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+    </script>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered: ', registration);
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
